@@ -198,91 +198,12 @@
 
   <script>
     // ==================== BANCO DE PALABRAS ====================
-    const CATEGORIES = [
-      {
-        id: 'animales',
-        name: 'Animales',
-        emoji: '🦁',
-        color: 'from-amber-400 to-orange-500',
-        words: [
-          'Elefante', 'Jirafa', 'Pingüino', 'Canguro', 'Delfín', 'Tiburón', 'Murciélago',
-          'Camaleón', 'Pulpo', 'Cocodrilo', 'Flamenco', 'Gorila', 'Koala', 'León',
-          'Mariposa', 'Oso Panda', 'Rinoceronte', 'Serpiente', 'Tortuga', 'Águila',
-          'Cebra', 'Hipopótamo', 'Perezoso', 'Erizo', 'Ballena'
-        ]
-      },
-      {
-        id: 'peliculas',
-        name: 'Películas y Series',
-        emoji: '🎬',
-        color: 'from-rose-400 to-pink-600',
-        words: [
-          'Titanic', 'El Rey León', 'Harry Potter', 'Star Wars', 'Toy Story', 'Avatar',
-          'Jurassic Park', 'Los Vengadores', 'Frozen', 'Spider-Man', 'Stranger Things',
-          'La Casa de Papel', 'Shrek', 'Buscando a Nemo', 'Matrix', 'Coco', 'Batman',
-          'Los Simpson', 'El Juego del Calamar', 'Barbie', 'Volver al Futuro', 'Mi Villano Favorito'
-        ]
-      },
-      {
-        id: 'comida',
-        name: 'Comida',
-        emoji: '🍕',
-        color: 'from-emerald-400 to-green-600',
-        words: [
-          'Pizza', 'Hamburguesa', 'Tacos', 'Sushi', 'Espagueti', 'Helado', 'Chocolate',
-          'Empanada', 'Paella', 'Ceviche', 'Aguacate', 'Palomitas', 'Donas', 'Hot Dog',
-          'Lasaña', 'Panqueques', 'Sandía', 'Piña', 'Quesadilla', 'Churros', 'Croissant', 'Arepa'
-        ]
-      },
-      {
-        id: 'profesiones',
-        name: 'Profesiones',
-        emoji: '👩‍🚀',
-        color: 'from-cyan-400 to-blue-600',
-        words: [
-          'Astronauta', 'Bombero', 'Médico', 'Chef', 'Policía', 'Profesor', 'Piloto',
-          'Veterinario', 'Dentista', 'Fotógrafo', 'Músico', 'Arquitecto', 'Detective',
-          'Payaso', 'Mago', 'Pintor', 'Periodista', 'Mecánico', 'Carpintero', 'Científico'
-        ]
-      },
-      {
-        id: 'acciones',
-        name: 'Acciones',
-        emoji: '🏃',
-        color: 'from-violet-400 to-purple-600',
-        words: [
-          'Nadar', 'Bailar', 'Cantar', 'Dormir', 'Cocinar', 'Llorar', 'Reír', 'Saltar',
-          'Conducir', 'Pescar', 'Escribir', 'Leer', 'Correr', 'Aplaudir', 'Estornudar',
-          'Bostezar', 'Patinar', 'Escalar', 'Pintar', 'Barrer', 'Tomar fotos', 'Hacer yoga'
-        ]
-      },
-      {
-        id: 'objetos',
-        name: 'Objetos',
-        emoji: '🎸',
-        color: 'from-yellow-400 to-amber-600',
-        words: [
-          'Guitarra', 'Teléfono', 'Paraguas', 'Reloj', 'Espejo', 'Tijeras', 'Bicicleta',
-          'Cámara', 'Llave', 'Cepillo de dientes', 'Almohada', 'Lentes', 'Mochila',
-          'Televisor', 'Microondas', 'Lámpara', 'Libro', 'Martillo', 'Escoba', 'Audífonos'
-        ]
-      },
-      {
-        id: 'deportes',
-        name: 'Deportes',
-        emoji: '⚽',
-        color: 'from-teal-400 to-emerald-600',
-        words: [
-          'Fútbol', 'Baloncesto', 'Tenis', 'Natación', 'Boxeo', 'Béisbol', 'Voleibol',
-          'Ciclismo', 'Golf', 'Surf', 'Esquí', 'Karate', 'Atletismo', 'Gimnasia',
-          'Patinaje', 'Rugby', 'Ping Pong', 'Escalada', 'Remo', 'Tiro con arco'
-        ]
-      }
-    ];
+    // Se carga desde palabras.json (mismo directorio que index.html)
+    let CATEGORIES = [];
 
     // ==================== ESTADO DEL JUEGO ====================
     const state = {
-      selectedCategory: CATEGORIES[0].id,
+      selectedCategory: null,
       duration: 60,
       wordLimit: 15,
       soundEnabled: true,
@@ -590,6 +511,7 @@
 
       // Preparar palabras
       const category = CATEGORIES.find(c => c.id === state.selectedCategory) || CATEGORIES[0];
+      if (!category) return;
       const shuffled = shuffleArray(category.words);
       state.wordsPool = state.wordLimit === Infinity ? shuffled : shuffled.slice(0, state.wordLimit);
 
@@ -746,8 +668,24 @@
       }
     });
 
-    // Inicializar UI
-    renderCategories();
+    // Cargar palabras e inicializar UI
+    async function loadCategories() {
+      categoryGrid.innerHTML = '<p class="col-span-full text-center text-white/70 py-4">Cargando categorías…</p>';
+      try {
+        const res = await fetch('./palabras.json', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) throw new Error('JSON vacío o inválido');
+        CATEGORIES = data.filter(c => c && c.id && Array.isArray(c.words) && c.words.length);
+        if (!CATEGORIES.length) throw new Error('Sin categorías válidas');
+        state.selectedCategory = CATEGORIES[0].id;
+        renderCategories();
+      } catch (err) {
+        console.error('Error cargando palabras.json:', err);
+        categoryGrid.innerHTML = '<p class="col-span-full text-center text-rose-300 py-4">No se pudo cargar palabras.json. Recarga la página.</p>';
+      }
+    }
+    loadCategories();
 
     // Registrar Service Worker para habilitar instalación PWA
     if ('serviceWorker' in navigator) {
