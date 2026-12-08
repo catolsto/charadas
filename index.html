@@ -198,13 +198,544 @@
 
   <script>
     // ==================== BANCO DE PALABRAS ====================
-    let CATEGORIES = [];
+    const CATEGORIES = [
+      {
+        id: 'animales',
+        name: 'Animales',
+        emoji: '🦁',
+        color: 'from-amber-400 to-orange-500',
+        words: [
+          'Elefante', 'Jirafa', 'Pingüino', 'Canguro', 'Delfín', 'Tiburón', 'Murciélago',
+          'Camaleón', 'Pulpo', 'Cocodrilo', 'Flamenco', 'Gorila', 'Koala', 'León',
+          'Mariposa', 'Oso Panda', 'Rinoceronte', 'Serpiente', 'Tortuga', 'Águila',
+          'Cebra', 'Hipopótamo', 'Perezoso', 'Erizo', 'Ballena'
+        ]
+      },
+      {
+        id: 'peliculas',
+        name: 'Películas y Series',
+        emoji: '🎬',
+        color: 'from-rose-400 to-pink-600',
+        words: [
+          'Titanic', 'El Rey León', 'Harry Potter', 'Star Wars', 'Toy Story', 'Avatar',
+          'Jurassic Park', 'Los Vengadores', 'Frozen', 'Spider-Man', 'Stranger Things',
+          'La Casa de Papel', 'Shrek', 'Buscando a Nemo', 'Matrix', 'Coco', 'Batman',
+          'Los Simpson', 'El Juego del Calamar', 'Barbie', 'Volver al Futuro', 'Mi Villano Favorito'
+        ]
+      },
+      {
+        id: 'comida',
+        name: 'Comida',
+        emoji: '🍕',
+        color: 'from-emerald-400 to-green-600',
+        words: [
+          'Pizza', 'Hamburguesa', 'Tacos', 'Sushi', 'Espagueti', 'Helado', 'Chocolate',
+          'Empanada', 'Paella', 'Ceviche', 'Aguacate', 'Palomitas', 'Donas', 'Hot Dog',
+          'Lasaña', 'Panqueques', 'Sandía', 'Piña', 'Quesadilla', 'Churros', 'Croissant', 'Arepa'
+        ]
+      },
+      {
+        id: 'profesiones',
+        name: 'Profesiones',
+        emoji: '👩‍🚀',
+        color: 'from-cyan-400 to-blue-600',
+        words: [
+          'Astronauta', 'Bombero', 'Médico', 'Chef', 'Policía', 'Profesor', 'Piloto',
+          'Veterinario', 'Dentista', 'Fotógrafo', 'Músico', 'Arquitecto', 'Detective',
+          'Payaso', 'Mago', 'Pintor', 'Periodista', 'Mecánico', 'Carpintero', 'Científico'
+        ]
+      },
+      {
+        id: 'acciones',
+        name: 'Acciones',
+        emoji: '🏃',
+        color: 'from-violet-400 to-purple-600',
+        words: [
+          'Nadar', 'Bailar', 'Cantar', 'Dormir', 'Cocinar', 'Llorar', 'Reír', 'Saltar',
+          'Conducir', 'Pescar', 'Escribir', 'Leer', 'Correr', 'Aplaudir', 'Estornudar',
+          'Bostezar', 'Patinar', 'Escalar', 'Pintar', 'Barrer', 'Tomar fotos', 'Hacer yoga'
+        ]
+      },
+      {
+        id: 'objetos',
+        name: 'Objetos',
+        emoji: '🎸',
+        color: 'from-yellow-400 to-amber-600',
+        words: [
+          'Guitarra', 'Teléfono', 'Paraguas', 'Reloj', 'Espejo', 'Tijeras', 'Bicicleta',
+          'Cámara', 'Llave', 'Cepillo de dientes', 'Almohada', 'Lentes', 'Mochila',
+          'Televisor', 'Microondas', 'Lámpara', 'Libro', 'Martillo', 'Escoba', 'Audífonos'
+        ]
+      },
+      {
+        id: 'deportes',
+        name: 'Deportes',
+        emoji: '⚽',
+        color: 'from-teal-400 to-emerald-600',
+        words: [
+          'Fútbol', 'Baloncesto', 'Tenis', 'Natación', 'Boxeo', 'Béisbol', 'Voleibol',
+          'Ciclismo', 'Golf', 'Surf', 'Esquí', 'Karate', 'Atletismo', 'Gimnasia',
+          'Patinaje', 'Rugby', 'Ping Pong', 'Escalada', 'Remo', 'Tiro con arco'
+        ]
+      }
+    ];
 
     // ==================== ESTADO DEL JUEGO ====================
     const state = {
-      selectedCategory: null,
+      selectedCategory: CATEGORIES[0].id,
       duration: 60,
-// ... existing code ... -->
+      wordLimit: 15,
+      soundEnabled: true,
+      wordsPool: [],
+      currentIndex: 0,
+      score: 0,
+      results: [],
+      timeLeft: 60,
+      timerInterval: null,
+      isPlaying: false,
+      sensorActive: false,
+      sensorState: 'neutral', // 'neutral' | 'cooldown'
+      baseGamma: null,
+      audioCtx: null
+    };
+
+    // ==================== ELEMENTOS DEL DOM ====================
+    const screens = {
+      setup: document.getElementById('setup-screen'),
+      countdown: document.getElementById('countdown-screen'),
+      game: document.getElementById('game-screen'),
+      results: document.getElementById('results-screen')
+    };
+
+    const categoryGrid = document.getElementById('category-grid');
+    const soundToggleBtn = document.getElementById('sound-toggle-btn');
+    const soundIcon = document.getElementById('sound-icon');
+    const startBtn = document.getElementById('start-btn');
+    const countdownNumber = document.getElementById('countdown-number');
+    const timerDisplay = document.getElementById('timer-display');
+    const scoreDisplay = document.getElementById('score-display');
+    const gameTopBar = document.getElementById('game-top-bar');
+    const currentWordEl = document.getElementById('current-word');
+    const wordCounterEl = document.getElementById('word-counter');
+    const feedbackLabel = document.getElementById('feedback-label');
+    const sensorDot = document.getElementById('sensor-dot');
+    const sensorText = document.getElementById('sensor-text');
+    const quitGameBtn = document.getElementById('quit-game-btn');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalSummaryEl = document.getElementById('final-summary');
+    const resultsListEl = document.getElementById('results-list');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const changeCategoryBtn = document.getElementById('change-category-btn');
+
+    // ==================== AUDIO (WEB AUDIO API) ====================
+    function initAudio() {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          state.audioCtx = new AudioContext();
+        }
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.2) {
+      if (!state.soundEnabled || !state.audioCtx) return;
+      try {
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignorar errores de audio en navegadores restrictivos
+      }
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0.25); // C5
+      setTimeout(() => playTone(659.25, 0.18, 'triangle', 0.25), 90); // E5
+    }
+
+    function playPassSound() {
+      playTone(349.23, 0.15, 'sine', 0.2); // F4
+      setTimeout(() => playTone(261.63, 0.2, 'sine', 0.2), 100); // C4
+    }
+
+    function playCountdownSound(isFinal = false) {
+      playTone(isFinal ? 880 : 440, isFinal ? 0.25 : 0.12, 'sine', 0.2);
+    }
+
+    function playEndSound() {
+      playTone(523.25, 0.15, 'triangle', 0.2);
+      setTimeout(() => playTone(392.00, 0.15, 'triangle', 0.2), 150);
+      setTimeout(() => playTone(329.63, 0.35, 'triangle', 0.2), 300);
+    }
+
+    // ==================== NAVEGACIÓN DE PANTALLAS ====================
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.add('hidden'));
+      screens[name].classList.remove('hidden');
+    }
+
+    // ==================== INICIALIZACIÓN DE CATEGORÍAS ====================
+    function renderCategories() {
+      categoryGrid.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const isSelected = cat.id === state.selectedCategory;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-3 rounded-2xl border text-left transition flex items-center gap-2.5 active:scale-95 ${
+          isSelected
+            ? `bg-gradient-to-br ${cat.color} text-indigo-950 border-white shadow-lg font-bold`
+            : 'bg-white/10 hover:bg-white/15 border-white/15 text-white'
+        }`;
+        btn.innerHTML = `
+          <span class="text-2xl">${cat.emoji}</span>
+          <span class="text-sm sm:text-base leading-tight">${cat.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat.id;
+          renderCategories();
+        });
+        categoryGrid.appendChild(btn);
+      });
+    }
+
+    // ==================== SELECTORES DE TIEMPO Y LÍMITE ====================
+    document.querySelectorAll('.time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.duration = parseInt(btn.dataset.time, 10);
+        document.querySelectorAll('.time-btn').forEach(b => {
+          b.className = 'time-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition';
+        });
+        btn.className = 'time-btn py-2.5 rounded-xl font-bold bg-amber-400 text-indigo-950 border border-amber-300 shadow-md transition';
+      });
+    });
+
+    document.querySelectorAll('.limit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.wordLimit = btn.dataset.limit === 'Infinity' ? Infinity : parseInt(btn.dataset.limit, 10);
+        document.querySelectorAll('.limit-btn').forEach(b => {
+          b.className = 'limit-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition';
+        });
+        btn.className = 'limit-btn py-2.5 rounded-xl font-bold bg-cyan-400 text-indigo-950 border border-cyan-300 shadow-md transition';
+      });
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    });
+
+    // ==================== SENSOR DE MOVIMIENTO ====================
+    async function requestSensorPermission() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          return permission === 'granted';
+        } catch (e) {
+          return false;
+        }
+      }
+      return 'DeviceOrientationEvent' in window;
+    }
+
+    function handleOrientation(event) {
+      if (!state.isPlaying || state.sensorState === 'cooldown') return;
+
+      const beta = event.beta;
+      const gamma = event.gamma;
+      if (beta === null || gamma === null) return;
+
+      // Detectar si está en modo horizontal (landscape) o vertical (portrait)
+      const isLandscape = window.innerWidth > window.innerHeight;
+
+      if (isLandscape) {
+        // Calibrar la posición inicial en la frente al iniciar la ronda
+        if (state.baseGamma === null) {
+          state.baseGamma = gamma;
+          return;
+        }
+
+        // Calcular diferencia angular evitando el salto de ±90° de gamma
+        let diff = gamma - state.baseGamma;
+        if (diff > 90) diff -= 180;
+        if (diff < -90) diff += 180;
+
+        // Ajustar dirección según si el celular está girado a la izquierda (90°) o derecha (-90°/270°)
+        const angle = (screen.orientation && screen.orientation.angle !== undefined)
+          ? screen.orientation.angle
+          : (window.orientation || 90);
+        const dir = (angle === 270 || angle === -90) ? -1 : 1;
+        const tilt = diff * dir;
+
+        if (tilt > 30) {
+          triggerAction('pass');
+        } else if (tilt < -30) {
+          triggerAction('correct');
+        }
+      } else {
+        // Modo vertical (portrait)
+        if (beta > 115) {
+          triggerAction('correct');
+        } else if (beta < 45 && beta > -20) {
+          triggerAction('pass');
+        }
+      }
+    }
+
+    function triggerAction(type) {
+      if (!state.isPlaying || state.sensorState === 'cooldown') return;
+
+      state.sensorState = 'cooldown';
+      setTimeout(() => {
+        state.sensorState = 'neutral';
+      }, 900); // Evita múltiples disparos seguidos
+
+      const word = state.wordsPool[state.currentIndex];
+      if (!word) return;
+
+      if (type === 'correct') {
+        state.score += 1;
+        scoreDisplay.textContent = state.score;
+        state.results.push({ word, status: 'correct' });
+        playCorrectSound();
+        showFeedback('¡CORRECTO! +1', 'bg-emerald-600', 'text-emerald-100');
+      } else {
+        state.results.push({ word, status: 'pass' });
+        playPassSound();
+        showFeedback('PASAR', 'bg-red-600', 'text-red-100');
+      }
+
+      state.currentIndex += 1;
+
+      if (state.currentIndex >= state.wordsPool.length) {
+        setTimeout(endGame, 350);
+      } else {
+        setTimeout(renderCurrentWord, 300);
+      }
+    }
+
+    function showFeedback(text, bgClass, textClass) {
+      feedbackLabel.textContent = text;
+      feedbackLabel.className = `h-8 font-display text-xl sm:text-2xl font-bold tracking-wide uppercase transition-opacity opacity-100 ${textClass}`;
+      screens.game.classList.remove('bg-gradient-to-br', 'from-indigo-900', 'via-purple-900', 'to-fuchsia-900');
+      screens.game.classList.add(bgClass);
+
+      setTimeout(() => {
+        feedbackLabel.classList.remove('opacity-100');
+        feedbackLabel.classList.add('opacity-0');
+        screens.game.classList.remove(bgClass);
+        screens.game.classList.add('bg-gradient-to-br', 'from-indigo-900', 'via-purple-900', 'to-fuchsia-900');
+      }, 450);
+    }
+
+    async function enterFullscreenIfLandscape() {
+      if (window.innerWidth > window.innerHeight) {
+        try {
+          const docEl = document.documentElement;
+          if (docEl.requestFullscreen && !document.fullscreenElement) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen && !document.webkitFullscreenElement) {
+            docEl.webkitRequestFullscreen();
+          }
+        } catch (e) {}
+      }
+    }
+
+    function exitFullscreenIfActive() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    // ==================== FLUJO DEL JUEGO ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function startGameFlow() {
+      initAudio();
+
+      // Activar pantalla completa solo en posición horizontal
+      await enterFullscreenIfLandscape();
+
+      const sensorOk = await requestSensorPermission();
+      state.sensorActive = sensorOk;
+
+      if (sensorOk) {
+        sensorDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        sensorText.textContent = 'Sensor activo';
+        window.addEventListener('deviceorientation', handleOrientation);
+      } else {
+        sensorDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        sensorText.textContent = 'Sin sensor';
+      }
+
+      // Preparar palabras
+      const category = CATEGORIES.find(c => c.id === state.selectedCategory) || CATEGORIES[0];
+      const shuffled = shuffleArray(category.words);
+      state.wordsPool = state.wordLimit === Infinity ? shuffled : shuffled.slice(0, state.wordLimit);
+
+      state.currentIndex = 0;
+      state.score = 0;
+      state.results = [];
+      state.timeLeft = state.duration;
+      state.sensorState = 'neutral';
+      state.baseGamma = null;
+
+      scoreDisplay.textContent = '0';
+      timerDisplay.textContent = state.timeLeft;
+
+      // Cuenta regresiva
+      showScreen('countdown');
+      let count = 3;
+      countdownNumber.textContent = count;
+      playCountdownSound(false);
+
+      const countInterval = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          countdownNumber.textContent = count;
+          countdownNumber.classList.remove('animate-count');
+          void countdownNumber.offsetWidth;
+          countdownNumber.classList.add('animate-count');
+          playCountdownSound(false);
+        } else {
+          clearInterval(countInterval);
+          playCountdownSound(true);
+          beginRound();
+        }
+      }, 1000);
+    }
+
+    function beginRound() {
+      state.isPlaying = true;
+      showScreen('game');
+      renderCurrentWord();
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 1;
+        timerDisplay.textContent = state.timeLeft;
+
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          playCountdownSound(false);
+        }
+
+        if (state.timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function renderCurrentWord() {
+      const word = state.wordsPool[state.currentIndex];
+      currentWordEl.textContent = word;
+      currentWordEl.classList.remove('animate-pop');
+      void currentWordEl.offsetWidth;
+      currentWordEl.classList.add('animate-pop');
+
+      const totalText = state.wordLimit === Infinity ? state.wordsPool.length : state.wordsPool.length;
+      wordCounterEl.textContent = `Palabra ${state.currentIndex + 1} de ${totalText}`;
+    }
+
+    function endGame() {
+      state.isPlaying = false;
+      clearInterval(state.timerInterval);
+      window.removeEventListener('deviceorientation', handleOrientation);
+      playEndSound();
+
+      // Salir de pantalla completa al terminar la ronda
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+
+      // Mostrar resultados
+      finalScoreEl.textContent = state.score;
+      const totalAnswered = state.results.length;
+      finalSummaryEl.textContent = `Acertaste ${state.score} de ${totalAnswered} palabras`;
+
+      resultsListEl.innerHTML = '';
+      if (state.results.length === 0) {
+        resultsListEl.innerHTML = '<p class="text-center text-purple-200 py-4">No se jugaron palabras en esta ronda.</p>';
+      } else {
+        state.results.forEach(item => {
+          const row = document.createElement('div');
+          const isCorrect = item.status === 'correct';
+          row.className = `flex items-center justify-between px-4 py-2.5 rounded-xl border ${
+            isCorrect
+              ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-100'
+              : 'bg-white/5 border-white/10 text-purple-200'
+          }`;
+          row.innerHTML = `
+            <span class="font-medium">${item.word}</span>
+            <span class="text-sm font-bold">${isCorrect ? '✅ +1' : '⏭️ Pasada'}</span>
+          `;
+          resultsListEl.appendChild(row);
+        });
+      }
+
+      showScreen('results');
+    }
+
+    // ==================== EVENTOS DE BOTONES ====================
+    screens.game.addEventListener('click', () => {
+      if (!state.isPlaying || window.innerWidth <= window.innerHeight) return;
+      enterFullscreenIfLandscape();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!state.isPlaying) return;
+      if (window.innerWidth > window.innerHeight) {
+        enterFullscreenIfLandscape();
+      } else {
+        exitFullscreenIfActive();
+      }
+    });
+
+    startBtn.addEventListener('click', startGameFlow);
+
+    quitGameBtn.addEventListener('click', () => {
+      state.isPlaying = false;
+      clearInterval(state.timerInterval);
+      window.removeEventListener('deviceorientation', handleOrientation);
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+      showScreen('setup');
+    });
+
+    playAgainBtn.addEventListener('click', startGameFlow);
+
+    changeCategoryBtn.addEventListener('click', () => {
+      showScreen('setup');
+    });
+
     // Soporte de teclado opcional para pruebas en PC (Flecha abajo = Correcto, Flecha arriba = Pasar)
     window.addEventListener('keydown', (e) => {
       if (!state.isPlaying) return;
@@ -215,53 +746,15 @@
       }
     });
 
-    // Cargar palabras desde palabras.json e inicializar UI
-    async function loadWords() {
-      try {
-        const response = await fetch(`./palabras.json?v=${Date.now()}`, { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const rawText = await response.text();
-        let parsed;
-        try {
-          parsed = JSON.parse(rawText);
-        } catch (parseErr) {
-          throw new Error(`Error de sintaxis JSON: ${parseErr.message}`);
-        }
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          throw new Error('El JSON debe ser un arreglo con categorías');
-        }
-        CATEGORIES = parsed
-          .filter((cat) => cat && typeof cat === 'object')
-          .map((cat, idx) => ({
-            id: String(cat.id || `cat_${idx}`),
-            name: String(cat.name || `Categoría ${idx + 1}`),
-            emoji: String(cat.emoji || '🎲'),
-            color: String(cat.color || 'from-amber-400 to-orange-500'),
-            words: Array.isArray(cat.words)
-              ? cat.words.map((w) => String(w || '').trim()).filter(Boolean)
-              : []
-          }))
-          .filter((cat) => cat.words.length > 0);
-
-        if (CATEGORIES.length === 0) {
-          throw new Error('No hay categorías con palabras disponibles');
-        }
-
-        state.selectedCategory = CATEGORIES[0].id;
-        renderCategories();
-      } catch (error) {
-        categoryGrid.innerHTML = `
-          <div class="col-span-2 sm:col-span-3 text-center bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 space-y-1.5">
-            <p class="text-rose-200 text-sm font-semibold">Error al cargar <strong>palabras.json</strong></p>
-            <p class="text-rose-300/90 text-xs font-mono break-words">${error.message}</p>
-          </div>
-        `;
-      }
-    }
-
-    loadWords();
+    // Inicializar UI
+    renderCategories();
 
     // Registrar Service Worker para habilitar instalación PWA
-// ... existing code ... -->
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
