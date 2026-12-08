@@ -218,15 +218,46 @@
     // Cargar palabras desde palabras.json e inicializar UI
     async function loadWords() {
       try {
-        const response = await fetch('./palabras.json');
-        if (!response.ok) throw new Error('No se pudo cargar palabras.json');
-        CATEGORIES = await response.json();
-        if (CATEGORIES.length > 0) {
-          state.selectedCategory = CATEGORIES[0].id;
+        const response = await fetch(`./palabras.json?v=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
         }
+        const rawText = await response.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error(`Error de sintaxis JSON: ${parseErr.message}`);
+        }
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('El JSON debe ser un arreglo con categorías');
+        }
+        CATEGORIES = parsed
+          .filter((cat) => cat && typeof cat === 'object')
+          .map((cat, idx) => ({
+            id: String(cat.id || `cat_${idx}`),
+            name: String(cat.name || `Categoría ${idx + 1}`),
+            emoji: String(cat.emoji || '🎲'),
+            color: String(cat.color || 'from-amber-400 to-orange-500'),
+            words: Array.isArray(cat.words)
+              ? cat.words.map((w) => String(w || '').trim()).filter(Boolean)
+              : []
+          }))
+          .filter((cat) => cat.words.length > 0);
+
+        if (CATEGORIES.length === 0) {
+          throw new Error('No hay categorías con palabras disponibles');
+        }
+
+        state.selectedCategory = CATEGORIES[0].id;
         renderCategories();
       } catch (error) {
-        categoryGrid.innerHTML = '<p class="col-span-2 sm:col-span-3 text-center text-rose-300 text-sm py-4">Error al cargar <strong>palabras.json</strong>. Asegúrate de abrir el juego desde tu hosting.</p>';
+        categoryGrid.innerHTML = `
+          <div class="col-span-2 sm:col-span-3 text-center bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 space-y-1.5">
+            <p class="text-rose-200 text-sm font-semibold">Error al cargar <strong>palabras.json</strong></p>
+            <p class="text-rose-300/90 text-xs font-mono break-words">${error.message}</p>
+          </div>
+        `;
       }
     }
 
