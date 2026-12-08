@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1e1b4b">
+  <link rel="manifest" href="manifest.json">
+  <title>¡Adivina Ya! - Juego de Charadas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    h1, h2, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes pulseCount {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-count {
+      animation: pulseCount 0.6s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 text-white min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Contenedor Principal -->
+  <div id="app" class="flex-1 flex flex-col w-full max-w-3xl mx-auto p-4 sm:p-6">
+
+    <!-- ==================== PANTALLA 1: CONFIGURACIÓN ==================== -->
+    <section id="setup-screen" class="flex-1 flex flex-col justify-between space-y-5">
+      <!-- Cabecera -->
+      <header class="flex items-center justify-between pt-1">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-300 to-cyan-300">
+            ¡Adivina Ya!
+          </h1>
+          <p class="text-xs sm:text-sm text-purple-200">Coloca el celular en tu frente y adivina</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="./admin.html" aria-label="Administrar palabras"
+            class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15 shadow-lg">
+            <span class="text-xl">⚙️</span>
+          </a>
+          <button id="sound-toggle-btn" type="button" aria-label="Alternar sonido"
+            class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15 shadow-lg">
+            <span id="sound-icon" class="text-xl">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Selector de Categorías -->
+      <div class="space-y-2">
+        <h2 class="text-sm uppercase tracking-wider text-purple-200 font-semibold">1. Elige una categoría</h2>
+        <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <!-- Generado dinámicamente por JS -->
+        </div>
+      </div>
+
+      <!-- Selectores de Tiempo y Palabras -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Tiempo -->
+        <div class="space-y-2">
+          <h2 class="text-sm uppercase tracking-wider text-purple-200 font-semibold">2. Tiempo (segundos)</h2>
+          <div id="time-selector" class="grid grid-cols-3 gap-2">
+            <button type="button" data-time="30" class="time-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition">30s</button>
+            <button type="button" data-time="60" class="time-btn py-2.5 rounded-xl font-bold bg-amber-400 text-indigo-950 border border-amber-300 shadow-md transition">60s</button>
+            <button type="button" data-time="90" class="time-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition">90s</button>
+          </div>
+        </div>
+
+        <!-- Cantidad de palabras -->
+        <div class="space-y-2">
+          <h2 class="text-sm uppercase tracking-wider text-purple-200 font-semibold">3. Cantidad de palabras</h2>
+          <div id="limit-selector" class="grid grid-cols-4 gap-2">
+            <button type="button" data-limit="10" class="limit-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition">10</button>
+            <button type="button" data-limit="15" class="limit-btn py-2.5 rounded-xl font-bold bg-cyan-400 text-indigo-950 border border-cyan-300 shadow-md transition">15</button>
+            <button type="button" data-limit="20" class="limit-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition">20</button>
+            <button type="button" data-limit="Infinity" class="limit-btn py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/10 border border-white/15 hover:bg-white/20 transition">∞</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrucciones rápidas -->
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 text-xs sm:text-sm text-purple-100 flex flex-col sm:flex-row gap-2 sm:gap-4 justify-around">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⬇️</span>
+          <span>Inclina <strong>abajo</strong>: ¡Correcto!</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⬆️</span>
+          <span>Inclina <strong>arriba</strong>: Pasar</span>
+        </div>
+      </div>
+
+      <!-- Botón Iniciar -->
+      <button id="start-btn" type="button"
+        class="w-full py-4 rounded-2xl font-display text-2xl font-bold bg-gradient-to-r from-emerald-400 to-teal-500 text-indigo-950 shadow-xl shadow-emerald-500/25 hover:brightness-105 active:scale-[0.98] transition">
+        🚀 Iniciar Ronda
+      </button>
+    </section>
+
+    <!-- ==================== PANTALLA 2: CUENTA REGRESIVA ==================== -->
+    <section id="countdown-screen" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-6">
+      <p class="text-xl sm:text-2xl text-purple-200 font-medium px-4">
+        ¡Coloca el celular en tu frente mirando hacia tus amigos!
+      </p>
+      <div id="countdown-number" class="font-display text-8xl sm:text-9xl font-bold text-amber-300 drop-shadow-lg">
+        3
+      </div>
+      <p class="text-sm text-purple-300">Prepárate...</p>
+    </section>
+
+    <!-- ==================== PANTALLA 3: JUEGO ==================== -->
+    <section id="game-screen" class="hidden fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200 bg-gradient-to-br from-indigo-900 via-purple-900 to-fuchsia-900">
+      <!-- Barra superior siempre visible -->
+      <div id="game-top-bar" class="flex items-center justify-between gap-2 z-10">
+        <div class="flex items-center gap-2 bg-black/30 backdrop-blur-sm px-4 py-2 rounded-2xl border border-white/15">
+          <span class="text-lg">⏱️</span>
+          <span id="timer-display" class="font-display text-2xl sm:text-3xl font-bold text-amber-300">60</span>
+        </div>
+
+        <div id="sensor-badge" class="hidden sm:flex items-center gap-1.5 text-xs bg-black/25 px-3 py-1.5 rounded-full text-purple-200 border border-white/10">
+          <span id="sensor-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="sensor-text">Sensor activo</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="bg-black/30 backdrop-blur-sm px-4 py-2 rounded-2xl border border-white/15 font-display text-xl sm:text-2xl font-bold">
+            ⭐ <span id="score-display">0</span>
+          </div>
+          <button id="quit-game-btn" type="button" aria-label="Salir de la ronda"
+            class="p-2.5 rounded-2xl bg-black/30 hover:bg-black/50 border border-white/15 text-white/80 hover:text-white transition">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Palabra Central -->
+      <div class="flex-1 flex flex-col items-center justify-center text-center px-2 my-2">
+        <div id="feedback-label" class="h-8 font-display text-xl sm:text-2xl font-bold tracking-wide uppercase opacity-0 transition-opacity">
+          ¡CORRECTO!
+        </div>
+        <div id="word-card" class="w-full max-w-2xl py-8 px-4 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 shadow-2xl">
+          <h2 id="current-word" class="font-display text-4xl sm:text-6xl md:text-7xl font-bold leading-tight break-words text-white drop-shadow">
+            PALABRA
+          </h2>
+        </div>
+        <p id="word-counter" class="mt-3 text-xs sm:text-sm text-purple-200/80 font-medium">
+          Palabra 1 de 15
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== PANTALLA 4: RESULTADOS ==================== -->
+    <section id="results-screen" class="hidden flex-1 flex flex-col justify-between space-y-5">
+      <div class="text-center space-y-2 pt-2">
+        <p class="text-sm uppercase tracking-wider text-purple-200 font-semibold">¡Tiempo terminado!</p>
+        <h2 class="font-display text-4xl sm:text-5xl font-bold text-amber-300">
+          <span id="final-score">0</span> Puntos
+        </h2>
+        <p id="final-summary" class="text-sm text-purple-200">Resumen de la ronda</p>
+      </div>
+
+      <!-- Lista de palabras -->
+      <div class="flex-1 bg-white/10 border border-white/15 rounded-3xl p-4 overflow-y-auto max-h-[50vh] space-y-2">
+        <div id="results-list" class="space-y-2">
+          <!-- Generado dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button id="play-again-btn" type="button"
+          class="py-3.5 rounded-2xl font-display text-xl font-bold bg-gradient-to-r from-emerald-400 to-teal-500 text-indigo-950 shadow-lg active:scale-95 transition">
+          🔄 Jugar de nuevo
+        </button>
+        <button id="change-category-btn" type="button"
+          class="py-3.5 rounded-2xl font-display text-xl font-bold bg-white/15 hover:bg-white/25 text-white border border-white/20 active:scale-95 transition">
+          🗂️ Cambiar categoría
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==================== BANCO DE PALABRAS ====================
+    // Se carga desde palabras.json (mismo directorio que index.html)
+    let CATEGORIES = [];
+
+    // ==================== ESTADO DEL JUEGO ====================
+    const state = {
+      selectedCategory: null,
+      duration: 60,
+      wordLimit: 15,
+      soundEnabled: true,
+      wordsPool: [],
+      currentIndex: 0,
+      score: 0,
+      results: [],
+      timeLeft: 60,
+      timerInterval: null,
+      isPlaying: false,
+      sensorActive: false,
+      sensorState: 'neutral', // 'neutral' | 'cooldown'
+      baseGamma: null,
+      audioCtx: null
+    };
+
+    // ==================== ELEMENTOS DEL DOM ====================
+    const screens = {
+      setup: document.getElementById('setup-screen'),
+      countdown: document.getElementById('countdown-screen'),
+      game: document.getElementById('game-screen'),
+      results: document.getElementById('results-screen')
+    };
+
+    const categoryGrid = document.getElementById('category-grid');
+    const soundToggleBtn = document.getElementById('sound-toggle-btn');
+    const soundIcon = document.getElementById('sound-icon');
+    const startBtn = document.getElementById('start-btn');
+    const countdownNumber = document.getElementById('countdown-number');
+    const timerDisplay = document.getElementById('timer-display');
+    const scoreDisplay = document.getElementById('score-display');
+    const gameTopBar = document.getElementById('game-top-bar');
+    const currentWordEl = document.getElementById('current-word');
+    const wordCounterEl = document.getElementById('word-counter');
+    const feedbackLabel = document.getElementById('feedback-label');
+    const sensorDot = document.getElementById('sensor-dot');
+    const sensorText = document.getElementById('sensor-text');
+    const quitGameBtn = document.getElementById('quit-game-btn');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalSummaryEl = document.getElementById('final-summary');
+    const resultsListEl = document.getElementById('results-list');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const changeCategoryBtn = document.getElementById('change-category-btn');
+
+    // ==================== AUDIO (WEB AUDIO API) ====================
+    function initAudio() {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          state.audioCtx = new AudioContext();
+        }
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.2) {
+      if (!state.soundEnabled || !state.audioCtx) return;
+      try {
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignorar errores de audio en navegadores restrictivos
+      }
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0.25); // C5
+      setTimeout(() => playTone(659.25, 0.18, 'triangle', 0.25), 90); // E5
+    }
+
+    function playPassSound() {
+      playTone(349.23, 0.15, 'sine', 0.2); // F4
+      setTimeout(() => playTone(261.63, 0.2, 'sine', 0.2), 100); // C4
+    }
+
+    function playCountdownSound(isFinal = false) {
+      playTone(isFinal ? 880 : 440, isFinal ? 0.25 : 0.12, 'sine', 0.2);
+    }
+
+    function playEndSound() {
+      playTone(523.25, 0.15, 'triangle', 0.2);
+      setTimeout(() => playTone(392.00, 0.15, 'triangle', 0.2), 150);
+      setTimeout(() => playTone(329.63, 0.35, 'triangle', 0.2), 300);
+    }
+
+    // ==================== NAVEGACIÓN DE PANTALLAS ====================
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.add('hidden'));
+      screens[name].classList.remove('hidden');
+    }
+
+    // ==================== INICIALIZACIÓN DE CATEGORÍAS ====================
+    function renderCategories() {
+      categoryGrid.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const isSelected = cat.id === state.selectedCategory;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-3 rounded-2xl border text-left transition flex items-center gap-2.5 active:scale-95 ${
+          isSelected
+            ? `bg-gradient-to-br ${cat.color} text-indigo-950 border-white shadow-lg font-bold`
+            : 'bg-white/10 hover:bg-white/15 border-white/15 text-white'
+        }`;
+        btn.innerHTML = `
+          <span class="text-2xl">${cat.emoji}</span>
+          <span class="text-sm sm:text-base leading-tight">${cat.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat.id;
+          renderCategories();
+        });
+        categoryGrid.appendChild(btn);
+      });
+    }
+
+    // ==================== SELECTORES DE TIEMPO Y LÍMITE ====================
+    document.querySelectorAll('.time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.duration = parseInt(btn.dataset.time, 10);
+        document.querySelectorAll('.time-btn').forEach(b => {
+          b.className = 'time-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition';
+        });
+        btn.className = 'time-btn py-2.5 rounded-xl font-bold bg-amber-400 text-indigo-950 border border-amber-300 shadow-md transition';
+      });
+    });
+
+    document.querySelectorAll('.limit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.wordLimit = btn.dataset.limit === 'Infinity' ? Infinity : parseInt(btn.dataset.limit, 10);
+        document.querySelectorAll('.limit-btn').forEach(b => {
+          b.className = 'limit-btn py-2.5 rounded-xl font-bold bg-white/10 border border-white/15 hover:bg-white/20 transition';
+        });
+        btn.className = 'limit-btn py-2.5 rounded-xl font-bold bg-cyan-400 text-indigo-950 border border-cyan-300 shadow-md transition';
+      });
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    });
+
+    // ==================== SENSOR DE MOVIMIENTO ====================
+    async function requestSensorPermission() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          return permission === 'granted';
+        } catch (e) {
+          return false;
+        }
+      }
+      return 'DeviceOrientationEvent' in window;
+    }
+
+    function handleOrientation(event) {
+      if (!state.isPlaying || state.sensorState === 'cooldown') return;
+
+      const beta = event.beta;
+      const gamma = event.gamma;
+      if (beta === null || gamma === null) return;
+
+      // Detectar si está en modo horizontal (landscape) o vertical (portrait)
+      const isLandscape = window.innerWidth > window.innerHeight;
+
+      if (isLandscape) {
+        // Calibrar la posición inicial en la frente al iniciar la ronda
+        if (state.baseGamma === null) {
+          state.baseGamma = gamma;
+          return;
+        }
+
+        // Calcular diferencia angular evitando el salto de ±90° de gamma
+        let diff = gamma - state.baseGamma;
+        if (diff > 90) diff -= 180;
+        if (diff < -90) diff += 180;
+
+        // Ajustar dirección según si el celular está girado a la izquierda (90°) o derecha (-90°/270°)
+        const angle = (screen.orientation && screen.orientation.angle !== undefined)
+          ? screen.orientation.angle
+          : (window.orientation || 90);
+        const dir = (angle === 270 || angle === -90) ? -1 : 1;
+        const tilt = diff * dir;
+
+        if (tilt > 30) {
+          triggerAction('pass');
+        } else if (tilt < -30) {
+          triggerAction('correct');
+        }
+      } else {
+        // Modo vertical (portrait)
+        if (beta > 115) {
+          triggerAction('correct');
+        } else if (beta < 45 && beta > -20) {
+          triggerAction('pass');
+        }
+      }
+    }
+
+    function triggerAction(type) {
+      if (!state.isPlaying || state.sensorState === 'cooldown') return;
+
+      state.sensorState = 'cooldown';
+      setTimeout(() => {
+        state.sensorState = 'neutral';
+      }, 900); // Evita múltiples disparos seguidos
+
+      const word = state.wordsPool[state.currentIndex];
+      if (!word) return;
+
+      if (type === 'correct') {
+        state.score += 1;
+        scoreDisplay.textContent = state.score;
+        state.results.push({ word, status: 'correct' });
+        playCorrectSound();
+        showFeedback('¡CORRECTO! +1', 'bg-emerald-600', 'text-emerald-100');
+      } else {
+        state.results.push({ word, status: 'pass' });
+        playPassSound();
+        showFeedback('PASAR', 'bg-red-600', 'text-red-100');
+      }
+
+      state.currentIndex += 1;
+
+      if (state.currentIndex >= state.wordsPool.length) {
+        setTimeout(endGame, 350);
+      } else {
+        setTimeout(renderCurrentWord, 300);
+      }
+    }
+
+    function showFeedback(text, bgClass, textClass) {
+      feedbackLabel.textContent = text;
+      feedbackLabel.className = `h-8 font-display text-xl sm:text-2xl font-bold tracking-wide uppercase transition-opacity opacity-100 ${textClass}`;
+      screens.game.classList.remove('bg-gradient-to-br', 'from-indigo-900', 'via-purple-900', 'to-fuchsia-900');
+      screens.game.classList.add(bgClass);
+
+      setTimeout(() => {
+        feedbackLabel.classList.remove('opacity-100');
+        feedbackLabel.classList.add('opacity-0');
+        screens.game.classList.remove(bgClass);
+        screens.game.classList.add('bg-gradient-to-br', 'from-indigo-900', 'via-purple-900', 'to-fuchsia-900');
+      }, 450);
+    }
+
+    async function enterFullscreenIfLandscape() {
+      if (window.innerWidth > window.innerHeight) {
+        try {
+          const docEl = document.documentElement;
+          if (docEl.requestFullscreen && !document.fullscreenElement) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen && !document.webkitFullscreenElement) {
+            docEl.webkitRequestFullscreen();
+          }
+        } catch (e) {}
+      }
+    }
+
+    function exitFullscreenIfActive() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    // ==================== FLUJO DEL JUEGO ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function startGameFlow() {
+      initAudio();
+
+      // Activar pantalla completa solo en posición horizontal
+      await enterFullscreenIfLandscape();
+
+      const sensorOk = await requestSensorPermission();
+      state.sensorActive = sensorOk;
+
+      if (sensorOk) {
+        sensorDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        sensorText.textContent = 'Sensor activo';
+        window.addEventListener('deviceorientation', handleOrientation);
+      } else {
+        sensorDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        sensorText.textContent = 'Sin sensor';
+      }
+
+      // Preparar palabras
+      const category = CATEGORIES.find(c => c.id === state.selectedCategory) || CATEGORIES[0];
+      if (!category) return;
+      const shuffled = shuffleArray(category.words);
+      state.wordsPool = state.wordLimit === Infinity ? shuffled : shuffled.slice(0, state.wordLimit);
+
+      state.currentIndex = 0;
+      state.score = 0;
+      state.results = [];
+      state.timeLeft = state.duration;
+      state.sensorState = 'neutral';
+      state.baseGamma = null;
+
+      scoreDisplay.textContent = '0';
+      timerDisplay.textContent = state.timeLeft;
+
+      // Cuenta regresiva
+      showScreen('countdown');
+      let count = 3;
+      countdownNumber.textContent = count;
+      playCountdownSound(false);
+
+      const countInterval = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          countdownNumber.textContent = count;
+          countdownNumber.classList.remove('animate-count');
+          void countdownNumber.offsetWidth;
+          countdownNumber.classList.add('animate-count');
+          playCountdownSound(false);
+        } else {
+          clearInterval(countInterval);
+          playCountdownSound(true);
+          beginRound();
+        }
+      }, 1000);
+    }
+
+    function beginRound() {
+      state.isPlaying = true;
+      showScreen('game');
+      renderCurrentWord();
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 1;
+        timerDisplay.textContent = state.timeLeft;
+
+        if (state.timeLeft <= 5 && state.timeLeft > 0) {
+          playCountdownSound(false);
+        }
+
+        if (state.timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function renderCurrentWord() {
+      const word = state.wordsPool[state.currentIndex];
+      currentWordEl.textContent = word;
+      currentWordEl.classList.remove('animate-pop');
+      void currentWordEl.offsetWidth;
+      currentWordEl.classList.add('animate-pop');
+
+      const totalText = state.wordLimit === Infinity ? state.wordsPool.length : state.wordsPool.length;
+      wordCounterEl.textContent = `Palabra ${state.currentIndex + 1} de ${totalText}`;
+    }
+
+    function endGame() {
+      state.isPlaying = false;
+      clearInterval(state.timerInterval);
+      window.removeEventListener('deviceorientation', handleOrientation);
+      playEndSound();
+
+      // Salir de pantalla completa al terminar la ronda
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+
+      // Mostrar resultados
+      finalScoreEl.textContent = state.score;
+      const totalAnswered = state.results.length;
+      finalSummaryEl.textContent = `Acertaste ${state.score} de ${totalAnswered} palabras`;
+
+      resultsListEl.innerHTML = '';
+      if (state.results.length === 0) {
+        resultsListEl.innerHTML = '<p class="text-center text-purple-200 py-4">No se jugaron palabras en esta ronda.</p>';
+      } else {
+        state.results.forEach(item => {
+          const row = document.createElement('div');
+          const isCorrect = item.status === 'correct';
+          row.className = `flex items-center justify-between px-4 py-2.5 rounded-xl border ${
+            isCorrect
+              ? 'bg-emerald-500/20 border-emerald-400/30 text-emerald-100'
+              : 'bg-white/5 border-white/10 text-purple-200'
+          }`;
+          row.innerHTML = `
+            <span class="font-medium">${item.word}</span>
+            <span class="text-sm font-bold">${isCorrect ? '✅ +1' : '⏭️ Pasada'}</span>
+          `;
+          resultsListEl.appendChild(row);
+        });
+      }
+
+      showScreen('results');
+    }
+
+    // ==================== EVENTOS DE BOTONES ====================
+    screens.game.addEventListener('click', () => {
+      if (!state.isPlaying || window.innerWidth <= window.innerHeight) return;
+      enterFullscreenIfLandscape();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!state.isPlaying) return;
+      if (window.innerWidth > window.innerHeight) {
+        enterFullscreenIfLandscape();
+      } else {
+        exitFullscreenIfActive();
+      }
+    });
+
+    startBtn.addEventListener('click', startGameFlow);
+
+    quitGameBtn.addEventListener('click', () => {
+      state.isPlaying = false;
+      clearInterval(state.timerInterval);
+      window.removeEventListener('deviceorientation', handleOrientation);
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+      showScreen('setup');
+    });
+
+    playAgainBtn.addEventListener('click', startGameFlow);
+
+    changeCategoryBtn.addEventListener('click', () => {
+      showScreen('setup');
+    });
+
+    // Soporte de teclado opcional para pruebas en PC (Flecha abajo = Correcto, Flecha arriba = Pasar)
+    window.addEventListener('keydown', (e) => {
+      if (!state.isPlaying) return;
+      if (e.key === 'ArrowDown') {
+        triggerAction('correct');
+      } else if (e.key === 'ArrowUp') {
+        triggerAction('pass');
+      }
+    });
+
+    // Cargar palabras e inicializar UI
+    async function loadCategories() {
+      categoryGrid.innerHTML = '<p class="col-span-full text-center text-white/70 py-4">Cargando categorías…</p>';
+      try {
+        const res = await fetch('./palabras.json', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) throw new Error('JSON vacío o inválido');
+        CATEGORIES = data.filter(c => c && c.id && Array.isArray(c.words) && c.words.length);
+        if (!CATEGORIES.length) throw new Error('Sin categorías válidas');
+        state.selectedCategory = CATEGORIES[0].id;
+        renderCategories();
+      } catch (err) {
+        console.error('Error cargando palabras.json:', err);
+        categoryGrid.innerHTML = '<p class="col-span-full text-center text-rose-300 py-4">No se pudo cargar palabras.json. Recarga la página.</p>';
+      }
+    }
+    loadCategories();
+
+    // Registrar Service Worker para habilitar instalación PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
