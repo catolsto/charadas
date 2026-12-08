@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Adivina Ya">
   <meta name="theme-color" content="#1e1b4b">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>¡Adivina Ya! - Juego de Charadas</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,6 +60,9 @@
           <p class="text-xs sm:text-sm text-purple-200">Coloca el celular en tu frente y adivina</p>
         </div>
         <div class="flex items-center gap-2">
+          <button id="install-btn" type="button" aria-label="Instalar app" class="hidden p-3 rounded-2xl bg-amber-400 text-indigo-950 font-bold text-sm active:scale-95 transition border border-amber-300 shadow-lg">
+            ⬇️ Instalar
+          </button>
           <a href="./admin.html" aria-label="Administrar palabras"
             class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15 shadow-lg">
             <span class="text-xl">⚙️</span>
@@ -692,6 +699,23 @@
       }
     }
     loadCategories();
+
+    // Botón "Instalar" (Chrome/Edge/Android); en iOS se instala desde Compartir > Añadir a pantalla de inicio
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+    window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
 
     // Registrar Service Worker para habilitar instalación PWA
     if ('serviceWorker' in navigator) {
