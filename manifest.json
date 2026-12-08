@@ -1,7 +1,7 @@
 {
      "name": "¡Adivina Ya!",
      "short_name": "Adivina Ya",
-     "start_url": "index.html",
+     "start_url": "https://catolsto.github.io/charadas/",
      "display": "fullscreen",
      "background_color": "#1e1b4b",
      "theme_color": "#1e1b4b",
