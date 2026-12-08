@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrar Palabras - ¡Adivina Ya!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl font-bold text-amber-300">🛠️ Gestor de Categorías y Palabras</h1>
+        <p class="text-xs text-slate-400">Edita <code class="text-cyan-300">palabras.json</code> y descarga el archivo actualizado para subirlo a tu hosting</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./adivina_ya.html"
+          class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          🎮 Ir al juego
+        </a>
+        <button id="reload-file-btn" type="button"
+          class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          🔄 Recargar JSON
+        </button>
+        <button id="copy-json-btn" type="button"
+          class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          📋 Copiar JSON
+        </button>
+        <button id="download-json-btn" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+          ⬇️ Descargar palabras.json
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Aviso de estado -->
+  <div id="status-banner" class="hidden max-w-6xl w-full mx-auto px-4 pt-4">
+    <div id="status-box" class="px-4 py-3 rounded-2xl text-sm font-medium border flex items-center justify-between">
+      <span id="status-text"></span>
+      <button id="close-status-btn" type="button" class="text-xs opacity-75 hover:opacity-100 ml-4">✕</button>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Columna izquierda: Categorías -->
+    <aside class="lg:col-span-4 space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold text-white">Categorías (<span id="cat-count">0</span>)</h2>
+        </div>
+
+        <!-- Lista de categorías -->
+        <div id="categories-list" class="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+          <!-- Generado por JS -->
+        </div>
+
+        <!-- Formulario nueva categoría -->
+        <form id="add-category-form" class="pt-3 border-t border-slate-800 space-y-3">
+          <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400">Nueva categoría</h3>
+          <div class="grid grid-cols-4 gap-2">
+            <input id="new-cat-emoji" type="text" maxlength="4" placeholder="🎉" required
+              class="col-span-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-center text-lg focus:outline-none focus:border-amber-400">
+            <input id="new-cat-name" type="text" placeholder="Nombre (ej. Marcas)" required
+              class="col-span-3 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-amber-400">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="new-cat-id" class="block text-[11px] text-slate-400 mb-1">ID (opcional)</label>
+              <input id="new-cat-id" type="text" placeholder="ej. marcas"
+                class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label for="new-cat-color" class="block text-[11px] text-slate-400 mb-1">Estilo de color</label>
+              <select id="new-cat-color"
+                class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs focus:outline-none focus:border-amber-400">
+                <option value="from-amber-400 to-orange-500">Ámbar / Naranja</option>
+                <option value="from-rose-400 to-pink-600">Rosa / Fucsia</option>
+                <option value="from-emerald-400 to-green-600">Esmeralda / Verde</option>
+                <option value="from-cyan-400 to-blue-600">Cian / Azul</option>
+                <option value="from-violet-400 to-purple-600">Violeta / Morado</option>
+                <option value="from-yellow-400 to-amber-600">Amarillo / Dorado</option>
+                <option value="from-teal-400 to-emerald-600">Turquesa / Verde</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl font-semibold text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
+            + Agregar Categoría
+          </button>
+        </form>
+      </div>
+
+      <!-- Importar JSON externo -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400">Importar archivo JSON</h3>
+        <p class="text-xs text-slate-400">Si editaste tu archivo en otro lugar, cárgalo aquí para seguir modificándolo.</p>
+        <input id="import-json-input" type="file" accept=".json,application/json"
+          class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-amber-300 hover:file:bg-slate-700 cursor-pointer">
+      </div>
+    </aside>
+
+    <!-- Columna derecha: Gestión de la categoría seleccionada -->
+    <section class="lg:col-span-8 space-y-4">
+      <div id="active-category-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+        <!-- Encabezado de categoría activa -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <span id="active-cat-emoji" class="text-3xl bg-slate-800 p-2.5 rounded-2xl">🦁</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="active-cat-title" class="font-display text-2xl font-bold text-white">Animales</h2>
+                <span id="active-cat-words-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 font-semibold">
+                  0 palabras
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">ID: <code id="active-cat-id" class="text-slate-300">animales</code></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="edit-cat-btn" type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+              ✏️ Editar categoría
+            </button>
+            <button id="delete-cat-btn" type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 transition">
+              🗑️ Eliminar categoría
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario para agregar una o varias palabras -->
+        <form id="add-word-form" class="space-y-2">
+          <label for="new-words-input" class="block text-sm font-semibold text-slate-200">
+            Agregar palabra(s) <span class="text-xs font-normal text-slate-400">(puedes separar varias con comas o saltos de línea)</span>
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="new-words-input" type="text" placeholder="Ej. Flamingo, Panda rojo, Ornitorrinco..."
+              class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400">
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition whitespace-nowrap">
+              + Añadir palabra
+            </button>
+          </div>
+        </form>
+
+        <!-- Buscador rápido dentro de la categoría -->
+        <div class="flex items-center gap-2">
+          <input id="search-word-input" type="text" placeholder="🔍 Filtrar palabras de esta categoría..."
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm focus:outline-none focus:border-slate-600">
+        </div>
+
+        <!-- Lista de palabras -->
+        <div id="words-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+
+      <!-- Vista previa en vivo del JSON -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs uppercase tracking-wider font-bold text-slate-400">Vista previa de palabras.json</h3>
+          <span class="text-[11px] text-slate-500">Recuerda reemplazar el archivo en tu hosting tras descargar</span>
+        </div>
+        <pre id="json-preview" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-emerald-300 overflow-x-auto max-h-56 font-mono"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Estado en memoria del arreglo de categorías
+    let categoriesData = [];
+    let selectedCategoryId = null;
+    let searchQuery = '';
+
+    const STORAGE_KEY = 'adivina_ya_admin_draft_v1';
+
+    // Elementos del DOM
+    const categoriesListEl = document.getElementById('categories-list');
+    const catCountEl = document.getElementById('cat-count');
+    const activeCatEmojiEl = document.getElementById('active-cat-emoji');
+    const activeCatTitleEl = document.getElementById('active-cat-title');
+    const activeCatWordsBadgeEl = document.getElementById('active-cat-words-badge');
+    const activeCatIdEl = document.getElementById('active-cat-id');
+    const wordsGridEl = document.getElementById('words-grid');
+    const jsonPreviewEl = document.getElementById('json-preview');
+    const searchWordInput = document.getElementById('search-word-input');
+
+    const statusBannerEl = document.getElementById('status-banner');
+    const statusBoxEl = document.getElementById('status-box');
+    const statusTextEl = document.getElementById('status-text');
+
+    // Muestra una notificación visual sin usar alert()
+    function showStatus(message, type = 'info') {
+      statusBannerEl.classList.remove('hidden');
+      statusTextEl.textContent = message;
+
+      const styles = {
+        success: 'bg-emerald-950/90 border-emerald-700 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-700 text-rose-200',
+        info: 'bg-slate-900 border-slate-700 text-slate-200'
+      };
+      statusBoxEl.className = `px-4 py-3 rounded-2xl text-sm font-medium border flex items-center justify-between ${styles[type] || styles.info}`;
+    }
+
+    document.getElementById('close-status-btn').addEventListener('click', () => {
+      statusBannerEl.classList.add('hidden');
+    });
+
+    // Normaliza un texto para generar un ID limpio de categoría
+    function slugify(text) {
+      return text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || `categoria_${Date.now()}`;
+    }
+
+    // Guarda borrador local para evitar pérdida accidental al refrescar
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(categoriesData));
+      } catch (e) {
+        // Ignorar errores de almacenamiento privado
+      }
+    }
+
+    // Obtiene la categoría actualmente seleccionada
+    function getSelectedCategory() {
+      return categoriesData.find((c) => c.id === selectedCategoryId) || categoriesData[0] || null;
+    }
+
+    // Renderiza toda la interfaz
+    function renderAll() {
+      saveDraft();
+      catCountEl.textContent = categoriesData.length;
+
+      if (!categoriesData.some((c) => c.id === selectedCategoryId)) {
+        selectedCategoryId = categoriesData[0] ? categoriesData[0].id : null;
+      }
+
+      renderCategoriesList();
+      renderActiveCategory();
+      renderJsonPreview();
+    }
+
+    // Renderiza la lista lateral de categorías
+    function renderCategoriesList() {
+      categoriesListEl.innerHTML = '';
+
+      if (categoriesData.length === 0) {
+        categoriesListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No hay categorías. Crea una abajo.</p>';
+        return;
+      }
+
+      categoriesData.forEach((cat) => {
+        const isSelected = cat.id === selectedCategoryId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition border ${
+          isSelected
+            ? 'bg-amber-400/15 border-amber-400 text-white'
+            : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800/70'
+        }`;
+
+        btn.innerHTML = `
+          <span class="flex items-center gap-2.5 truncate">
+            <span class="text-xl">${cat.emoji || '🎲'}</span>
+            <span class="font-semibold text-sm truncate">${cat.name}</span>
+          </span>
+          <span class="text-xs px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 ml-2">${(cat.words || []).length}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          selectedCategoryId = cat.id;
+          searchQuery = '';
+          searchWordInput.value = '';
+          renderAll();
+        });
+
+        categoriesListEl.appendChild(btn);
+      });
+    }
+
+    // Renderiza el panel de palabras de la categoría activa
+    function renderActiveCategory() {
+      const cat = getSelectedCategory();
+      const panel = document.getElementById('active-category-panel');
+
+      if (!cat) {
+        activeCatEmojiEl.textContent = '❓';
+        activeCatTitleEl.textContent = 'Sin categoría seleccionada';
+        activeCatWordsBadgeEl.textContent = '0 palabras';
+        activeCatIdEl.textContent = '-';
+        wordsGridEl.innerHTML = '<p class="col-span-full text-sm text-slate-400 text-center py-8">Crea o selecciona una categoría para administrar sus palabras.</p>';
+        panel.dataset.empty = 'true';
+        return;
+      }
+
+      panel.dataset.empty = 'false';
+      cat.words = Array.isArray(cat.words) ? cat.words : [];
+
+      activeCatEmojiEl.textContent = cat.emoji || '🎲';
+      activeCatTitleEl.textContent = cat.name;
+      activeCatWordsBadgeEl.textContent = `${cat.words.length} ${cat.words.length === 1 ? 'palabra' : 'palabras'}`;
+      activeCatIdEl.textContent = cat.id;
+
+      const filtered = cat.words
+        .map((word, index) => ({ word, index }))
+        .filter(({ word }) => word.toLowerCase().includes(searchQuery.trim().toLowerCase()));
+
+      wordsGridEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        wordsGridEl.innerHTML = '<p class="col-span-full text-xs text-slate-400 text-center py-6">No hay palabras que coincidan con el filtro.</p>';
+        return;
+      }
+
+      filtered.forEach(({ word, index }) => {
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 hover:border-slate-700 px-3 py-2 rounded-xl group';
+
+        const wordSpan = document.createElement('span');
+        wordSpan.className = 'text-sm text-slate-100 truncate cursor-pointer';
+        wordSpan.title = 'Haz clic para editar esta palabra';
+        wordSpan.textContent = word;
+
+        // Edición directa en línea al hacer clic en la palabra
+        wordSpan.addEventListener('click', () => {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = word;
+          input.className = 'w-full bg-slate-900 border border-amber-400 rounded-lg px-2 py-0.5 text-sm text-white focus:outline-none';
+
+          const commitEdit = () => {
+            const updated = input.value.trim();
+            if (updated && updated !== word) {
+              cat.words[index] = updated;
+              showStatus(`Palabra actualizada a "${updated}".`, 'success');
+            }
+            renderAll();
+          };
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitEdit();
+            } else if (e.key === 'Escape') {
+              renderAll();
+            }
+          });
+          input.addEventListener('blur', commitEdit);
+
+          chip.replaceChild(input, wordSpan);
+          input.focus();
+          input.select();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-500 hover:text-rose-400 text-xs px-1.5 py-0.5 rounded transition';
+        delBtn.title = 'Eliminar palabra';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          cat.words.splice(index, 1);
+          showStatus(`Se eliminó "${word}".`, 'info');
+          renderAll();
+        });
+
+        chip.appendChild(wordSpan);
+        chip.appendChild(delBtn);
+        wordsGridEl.appendChild(chip);
+      });
+    }
+
+    // Renderiza la vista previa del JSON formateado
+    function renderJsonPreview() {
+      jsonPreviewEl.textContent = JSON.stringify(categoriesData, null, 2);
+    }
+
+    // Agregar nueva categoría
+    document.getElementById('add-category-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emojiInput = document.getElementById('new-cat-emoji');
+      const nameInput = document.getElementById('new-cat-name');
+      const idInput = document.getElementById('new-cat-id');
+      const colorSelect = document.getElementById('new-cat-color');
+
+      const name = nameInput.value.trim();
+      const emoji = emojiInput.value.trim() || '🎲';
+      if (!name) return;
+
+      let baseId = slugify(idInput.value.trim() || name);
+      let finalId = baseId;
+      let counter = 2;
+      while (categoriesData.some((c) => c.id === finalId)) {
+        finalId = `${baseId}_${counter++}`;
+      }
+
+      const newCat = {
+        id: finalId,
+        name,
+        emoji,
+        color: colorSelect.value,
+        words: []
+      };
+
+      categoriesData.push(newCat);
+      selectedCategoryId = finalId;
+
+      emojiInput.value = '';
+      nameInput.value = '';
+      idInput.value = '';
+
+      showStatus(`Categoría "${name}" agregada.`, 'success');
+      renderAll();
+    });
+
+    // Editar nombre o emoji de la categoría activa
+    document.getElementById('edit-cat-btn').addEventListener('click', () => {
+      const cat = getSelectedCategory();
+      if (!cat) return;
+
+      const currentTitle = activeCatTitleEl.textContent;
+      if (document.getElementById('inline-cat-edit-form')) return;
+
+      const form = document.createElement('div');
+      form.id = 'inline-cat-edit-form';
+      form.className = 'flex flex-wrap items-center gap-2 mt-2';
+
+      const emojiField = document.createElement('input');
+      emojiField.type = 'text';
+      emojiField.value = cat.emoji || '🎲';
+      emojiField.className = 'w-14 px-2 py-1 rounded-lg bg-slate-950 border border-amber-400 text-center text-base';
+
+      const nameField = document.createElement('input');
+      nameField.type = 'text';
+      nameField.value = cat.name;
+      nameField.className = 'px-3 py-1 rounded-lg bg-slate-950 border border-amber-400 text-sm text-white';
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.textContent = 'Guardar';
+      saveBtn.className = 'px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = 'Cancelar';
+      cancelBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs';
+
+      saveBtn.addEventListener('click', () => {
+        const nextName = nameField.value.trim();
+        if (nextName) {
+          cat.name = nextName;
+          cat.emoji = emojiField.value.trim() || '🎲';
+          showStatus('Categoría actualizada.', 'success');
+        }
+        renderAll();
+      });
+
+      cancelBtn.addEventListener('click', () => renderAll());
+
+      form.appendChild(emojiField);
+      form.appendChild(nameField);
+      form.appendChild(saveBtn);
+      form.appendChild(cancelBtn);
+
+      activeCatTitleEl.parentElement.appendChild(form);
+      nameField.focus();
+      void currentTitle;
+    });
+
+    // Eliminar categoría activa
+    document.getElementById('delete-cat-btn').addEventListener('click', () => {
+      const cat = getSelectedCategory();
+      if (!cat) return;
+
+      categoriesData = categoriesData.filter((c) => c.id !== cat.id);
+      showStatus(`Categoría "${cat.name}" eliminada.`, 'info');
+      renderAll();
+    });
+
+    // Agregar una o múltiples palabras separadas por coma o salto de línea
+    document.getElementById('add-word-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = getSelectedCategory();
+      if (!cat) {
+        showStatus('Primero selecciona o crea una categoría.', 'error');
+        return;
+      }
+
+      const input = document.getElementById('new-words-input');
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const items = raw
+        .split(/[\n,]+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length > 0);
+
+      if (items.length === 0) return;
+
+      let addedCount = 0;
+      const existingLower = new Set(cat.words.map((w) => w.toLowerCase()));
+
+      items.forEach((item) => {
+        if (!existingLower.has(item.toLowerCase())) {
+          cat.words.push(item);
+          existingLower.add(item.toLowerCase());
+          addedCount++;
+        }
+      });
+
+      input.value = '';
+      if (addedCount > 0) {
+        showStatus(`Se ${addedCount === 1 ? 'agregó 1 palabra' : `agregaron ${addedCount} palabras`} a "${cat.name}".`, 'success');
+      } else {
+        showStatus('Esas palabras ya existían en la categoría.', 'info');
+      }
+      renderAll();
+    });
+
+    // Filtrar palabras en tiempo real
+    searchWordInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderActiveCategory();
+    });
+
+    // Descargar palabras.json
+    document.getElementById('download-json-btn').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(categoriesData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'palabras.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showStatus('Archivo palabras.json descargado. Súbelo a la raíz de tu hosting para actualizar el juego.', 'success');
+    });
+
+    // Copiar JSON al portapapeles
+    document.getElementById('copy-json-btn').addEventListener('click', async () => {
+      const jsonStr = JSON.stringify(categoriesData, null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonStr);
+        showStatus('JSON copiado al portapapeles.', 'success');
+      } catch (err) {
+        showStatus('No se pudo copiar automáticamente; puedes seleccionarlo desde la vista previa.', 'error');
+      }
+    });
+
+    // Importar archivo JSON desde el equipo
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (!Array.isArray(parsed)) {
+            throw new Error('El JSON debe ser un arreglo de categorías.');
+          }
+          categoriesData = parsed;
+          selectedCategoryId = parsed[0] ? parsed[0].id : null;
+          showStatus(`Archivo "${file.name}" importado correctamente.`, 'success');
+          renderAll();
+        } catch (err) {
+          showStatus(`Error al leer el JSON: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Cargar palabras.json desde el servidor
+    async function loadFromServer(clearDraft = false) {
+      if (clearDraft) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      try {
+        const res = await fetch(`./palabras.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error('No se encontró palabras.json');
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Formato de JSON inválido');
+
+        categoriesData = data;
+        selectedCategoryId = categoriesData[0] ? categoriesData[0].id : null;
+        showStatus('Cargado desde palabras.json.', 'info');
+        renderAll();
+      } catch (err) {
+        const draft = localStorage.getItem(STORAGE_KEY);
+        if (draft) {
+          try {
+            categoriesData = JSON.parse(draft);
+            selectedCategoryId = categoriesData[0] ? categoriesData[0].id : null;
+            showStatus('No se pudo leer palabras.json del servidor; se cargó tu borrador local.', 'info');
+            renderAll();
+            return;
+          } catch (_) {}
+        }
+        categoriesData = [];
+        showStatus('No se pudo cargar palabras.json. Verifica que exista en la misma carpeta o importa uno.', 'error');
+        renderAll();
+      }
+    }
+
+    document.getElementById('reload-file-btn').addEventListener('click', () => {
+      loadFromServer(true);
+    });
+
+    // Inicialización: prioriza borrador si existe o carga palabras.json
+    (function init() {
+      const draft = localStorage.getItem(STORAGE_KEY);
+      if (draft) {
+        try {
+          const parsed = JSON.parse(draft);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            categoriesData = parsed;
+            selectedCategoryId = categoriesData[0].id;
+            renderAll();
+            showStatus('Borrador recuperado. Pulsa "Recargar JSON" si quieres volver a leer palabras.json del servidor.', 'info');
+            return;
+          }
+        } catch (_) {}
+      }
+      loadFromServer(false);
+    })();
+  </script>
+</body>
+</html>
