@@ -1,7 +1,7 @@
 {
      "name": "¡Adivina Ya!",
      "short_name": "Adivina Ya",
-     "start_url": "./adivina_ya.html",
+     "start_url": "index.html",
      "display": "fullscreen",
      "background_color": "#1e1b4b",
      "theme_color": "#1e1b4b",
