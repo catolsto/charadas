@@ -1,6 +1,6 @@
 // Service Worker de ¡Adivina Ya!
 // Sube el número de versión cuando cambies archivos del shell para forzar actualización.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `adivina-ya-${VERSION}`;
 
 const SHELL = [
