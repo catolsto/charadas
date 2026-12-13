@@ -685,7 +685,7 @@
     async function loadCategories() {
       categoryGrid.innerHTML = '<p class="col-span-full text-center text-white/70 py-4">Cargando categorías…</p>';
       try {
-        const res = await fetch('./palabras.json', { cache: 'no-cache' });
+        const res = await fetch('./palabras.json?v=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!Array.isArray(data) || !data.length) throw new Error('JSON vacío o inválido');
